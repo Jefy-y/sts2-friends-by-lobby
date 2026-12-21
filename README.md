@@ -28,7 +28,7 @@ dotnet run --project tests/Unit -c Release
 dotnet run --project tests/Integration -c Release
 ```
 
-Copy the mod DLL and JSON from `src/bin/Release/net9.0/` into `mods/FriendsByLobby/` to install your build.
+Copy the mod DLL and JSON from `src/bin/Release/net9.0/` into `mods/FriendsByLobby/` to install your build. Include the [MIT license](LICENSE) from the same output folder when distributing the mod.
 
 [Solo Check](tests/Integration/README.md) tests the Join screen with simulated Steam friends and writes its report to `tests/Integration/Results.html`.
 
