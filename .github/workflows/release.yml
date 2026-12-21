@@ -1,0 +1,111 @@
+name: Release Friends by Lobby
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch: # Build a test ZIP without publishing.
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && github.actor == github.repository_owner)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select version and check release commit
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            git merge-base --is-ancestor HEAD origin/main || {
+              echo "::error::Release tags must point to a commit on main."
+              exit 1
+            }
+            version="$GITHUB_REF_NAME"
+          else
+            version=$(jq -er .version src/FriendsByLobby.json)
+          fi
+          part='(0|[1-9][0-9]*)'
+          [[ "$version" =~ ^$part\.$part\.$part$ ]] || { echo "::error::Expected a version like 1.0.1."; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "GameDir=$RUNNER_TEMP/refs" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Fetch Steamworks.NET 2024.8.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rlabrecque/Steamworks.NET
+          ref: a2fc889ab2672981ec3e6225d551d86ce6923121
+          path: steamworks
+          sparse-checkout: com.rlabrecque.steamworks.net/Runtime
+          persist-credentials: false
+
+      - name: Prepare game references
+        working-directory: ${{ runner.temp }}
+        env:
+          REF_VERSION: 0.115.0-beta
+        run: |
+          curl -fsSL --retry 3 -o game.nupkg \
+            "https://api.nuget.org/v3-flatcontainer/book.sts2.reflib/$REF_VERSION/book.sts2.reflib.$REF_VERSION.nupkg"
+          echo "5a9797f714b21607fdbab8c05c121273723d05e1064354678c966980890b7cf0  game.nupkg" | sha256sum -c -
+          unzip -jq game.nupkg 'ref/net9.0/*.dll' -d "$GameDir"
+
+          # Build the managed wrapper with the same assembly version the game uses.
+          cp -R "$GITHUB_WORKSPACE/steamworks/com.rlabrecque.steamworks.net/Runtime" wrapper
+          cat > wrapper/Steamworks.NET.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net9.0</TargetFramework>
+              <Version>1.0.0</Version>
+              <DefineConstants>STEAMWORKS_LIN_OSX;STEAMWORKS_X64</DefineConstants>
+            </PropertyGroup>
+          </Project>
+          EOF
+          dotnet build wrapper/Steamworks.NET.csproj -c Release -o "$GameDir"
+
+      - name: Build mod and run unit checks
+        run: |
+          dotnet run --project tests/Unit -c Release -p:Version="$VERSION" -p:IncludeSourceRevisionInInformationalVersion=false
+
+      - name: Package DLL and manifest
+        run: |
+          build=src/bin/Release/net9.0
+          mkdir -p dist/FriendsByLobby
+          cp "$build/FriendsByLobby.dll" dist/FriendsByLobby/
+          jq --arg v "$VERSION" '.version = $v' "$build/FriendsByLobby.json" > dist/FriendsByLobby/FriendsByLobby.json
+          cd dist
+          zip -X "FriendsByLobby-$VERSION-portable.zip" FriendsByLobby/FriendsByLobby.{dll,json}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portable
+          path: dist/FriendsByLobby-*-portable.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: portable
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset="FriendsByLobby-$GITHUB_REF_NAME-portable.zip"
+          gh release create "$GITHUB_REF_NAME" "$asset" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Friends by Lobby $GITHUB_REF_NAME" --generate-notes \
+            --notes "Extract \`$asset\` into the game’s \`mods\` folder. [Installation guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#install)"
