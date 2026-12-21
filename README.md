@@ -16,6 +16,10 @@ Each box counts your listed friends in a lobby, even if there’s only one. Butt
 
 **To uninstall**, quit the game and delete `mods/FriendsByLobby/`.
 
+## Support
+
+Questions and bug reports are welcome on [GitHub Issues](https://github.com/Jefy-y/sts2-friends-by-lobby/issues).
+
 ## Build and test
 
 Developers need the **.NET 10 SDK** and a local Steam copy of the game. For a custom Steam library, set the `GameDir` environment variable to the full path of the `data_sts2_*` folder containing `sts2.dll`.
@@ -28,7 +32,7 @@ dotnet run --project tests/Unit -c Release
 dotnet run --project tests/Integration -c Release
 ```
 
-Copy the mod DLL and JSON from `src/bin/Release/net9.0/` into `mods/FriendsByLobby/` to install your build. Include the [MIT license](LICENSE) from the same output folder when distributing the mod.
+Copy the mod DLL and JSON from `src/bin/Release/net9.0/` into `mods/FriendsByLobby/` to install your build. The build also includes the [MIT license](LICENSE).
 
 [Solo Check](tests/Integration/README.md) tests the Join screen with simulated Steam friends and writes its report to `tests/Integration/Results.html`.
 
