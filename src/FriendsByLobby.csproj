@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="sts2" HintPath="$(GameDir)/sts2.dll" Private="false" />
+    <Reference Include="Steamworks.NET" HintPath="$(GameDir)/Steamworks.NET.dll" Private="false" />
+    <Reference Include="GodotSharp" HintPath="$(GameDir)/GodotSharp.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(GameDir)/0Harmony.dll" Private="false" />
+    <None Update="FriendsByLobby.json" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="FriendsByLobby.Tests" />
+  </ItemGroup>
+
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'%(Reference.HintPath)' != '' And !Exists('%(Reference.HintPath)')"
+           Text="Missing %(Reference.HintPath). Set GameDir to the folder containing the game's .NET libraries." />
+  </Target>
+</Project>

@@ -1,0 +1,27 @@
+# .NET output
+[Bb]in/
+[Oo]bj/
+TestResults/
+artifacts/
+dist/
+
+# Integration test report and Godot editor cache
+/tests/Integration/Results.html
+/tests/Integration/scene/.godot/
+
+# Local game files and release packages
+*.dll
+*.pdb
+*.pck
+*.dylib
+*.so
+*.zip
+
+# Editor and OS files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Friends by Lobby · Offline test results</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--page:#f6f7f5;--paper:#fff;--ink:#172e32;--secondary:#53676a;--hair:#dce3e1;--ok:#12634e;--mint:#e2f4ea;--deep:#143f42}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1130px;padding:36px 32px 30px;margin:auto}
+header,.stats,.head,.group-title,.entry,.result,footer{display:flex;align-items:center;gap:12px}
+header,.head,.group-title,footer{justify-content:space-between}
+header{margin-bottom:22px}
+.brand{font-size:14px;font-weight:680;letter-spacing:-.015em;display:flex;align-items:center;gap:9px}
+.logo{display:block;color:var(--deep);width:25px;height:25px}
+.meta,footer{font-size:13px;color:var(--secondary)}
+h1,h2,p,h3{margin:0}
+h1{font-size:clamp(27px,4.3vw,39px);line-height:1.17;letter-spacing:-.04em;font-weight:690}
+.intro p{color:var(--secondary);margin-top:9px;max-width:640px;font-size:15px}
+.stats{flex-wrap:wrap;margin:18px 0 10px;font-size:14px;gap:10px 24px;color:var(--secondary);font-variant-numeric:tabular-nums}
+.stats b{color:var(--ink);font-weight:660}
+.compatibility{font-size:14px;color:var(--secondary);margin-bottom:20px}
+.success{border-radius:30px;background:var(--mint);color:var(--ok);padding:6px 12px;display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:13px;white-space:nowrap}
+.shell{display:grid;grid-template-columns:minmax(219px,26%) minmax(0,1fr);background:var(--paper);border:1px solid var(--hair);border-radius:18px;overflow:hidden;box-shadow:0 5px 15px #12302e04}
+aside{background:#fafbf9;border-right:1px solid var(--hair);padding:23px 11px}
+.eyebrow{font-size:11px;letter-spacing:.11em;font-weight:700;color:var(--secondary);text-transform:uppercase}
+aside>.eyebrow{margin:0 10px 13px}
+#nav{max-height:clamp(310px,62vh,680px);overflow-y:auto;scroll-padding-top:40px;padding:3px}
+#nav h3{position:sticky;top:-3px;background:#fafbf9;padding:9px 7px;font-size:13px;line-height:1.4;color:var(--deep);overflow-wrap:anywhere}
+#nav button+h3{border-top:1px solid var(--hair);margin-top:10px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2679a4;outline-offset:2px}
+button{display:flex;align-items:center;gap:9px;background:transparent;border:0;width:100%;text-align:left;border-radius:9px;padding:11px 9px;font-size:14px;min-height:44px;color:var(--secondary);line-height:1.34;overflow-wrap:anywhere}
+button + button{margin-top:3px}
+button:hover{background:#edf2ef;color:var(--ink)}
+button[aria-pressed="true"]{color:var(--paper);background:var(--deep);font-weight:580}
+.num{width:20px;flex:none;font-size:11.5px;font-weight:550;opacity:.8;font-variant-numeric:tabular-nums}
+.check{font-weight:700;color:var(--ok);font-size:14px}
+button .check{margin-left:auto}
+button[aria-pressed="true"] .check{color:#a2edd4}
+select{display:none}
+section{padding:23px 26px 24px;min-width:0}
+h2{font-size:22px;font-weight:650;line-height:1.35;letter-spacing:-.025em;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--secondary);margin-top:7px;line-height:1.6;min-height:22px}
+.compare{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1.1fr);gap:10px;align-items:start;margin-top:23px}
+.compare>div{min-width:0}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;font-size:14px;font-weight:620}
+.heading span{color:var(--secondary);font-size:12px;font-weight:480}
+.flow{padding-top:36px;color:#728787;font-size:22px;font-weight:400;text-align:center}
+.entry,.result{min-height:43px;padding:7px 3px;gap:9px;font-size:14px}
+.entry{border-top:1px solid var(--hair)}
+.entry:last-child{border-bottom:1px solid var(--hair)}
+.initial{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:12px;font-weight:680;color:var(--tone);background:var(--wash);flex-shrink:0}
+.room{color:var(--tone);font-weight:550;font-size:12px;margin-left:auto;line-height:1.35;text-align:right;overflow-wrap:anywhere}
+.entry.filtered{color:var(--secondary)}
+.group,.plain{border:1px solid var(--hair);border-radius:11px;color:var(--ink)}
+.group{border-color:color-mix(in srgb,var(--tone) 45%,white);background:var(--wash);padding:0 10px 4px}
+.group-title{font-size:12px;font-weight:650;padding:8px 0 6px;gap:4px;color:var(--tone);flex-wrap:wrap}
+.group-title .n{font-size:12px;font-weight:500}
+.group .result{padding:5px 0;border-top:1px solid color-mix(in srgb,var(--tone) 17%,white);min-height:38px}
+.group .initial{background:#ffffffcf}
+.plain{padding:5px 10px}
+.result .check{margin-left:auto;font-size:12px;color:var(--tone);font-weight:540}
+#after>*+*{margin-top:9px}
+.empty{font-size:14px;background:#f6f8f6;text-align:center;color:var(--secondary);padding:25px 10px;border:1px dashed var(--hair);border-radius:10px}
+.footline{margin-top:20px;color:var(--secondary);font-size:13px;padding-top:15px;border-top:1px solid var(--hair)}
+details{padding:16px 2px 8px;color:var(--secondary);font-size:14px;line-height:1.6}
+details p{margin:7px 0}
+summary{width:fit-content;color:var(--ink);font-weight:570;cursor:pointer}
+footer{margin-top:14px;padding:15px 0;border-top:1px solid var(--hair);align-items:flex-start}
+code{font: .945em ui-monospace,SFMono-Regular,monospace}
+@media(max-width:940px){main{padding:25px 21px}.shell{grid-template-columns:minmax(0,1fr)}aside{padding:15px 19px;display:flex;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--hair)}aside>.eyebrow{margin:0}#nav{display:none}select{display:block;flex:1;min-width:0;padding:9px 11px;border:1px solid #bdcdca;border-radius:8px;background:var(--paper);font-size:16px}section{padding:21px}}
+@media(max-width:630px){main{padding:19px 14px}header{align-items:flex-start;margin-bottom:18px}.meta{font-size:12px;text-align:right;max-width:140px}.intro p{font-size:14px}.stats{font-size:13px;gap:8px 16px;margin:14px 0 18px}aside{padding:12px}section{padding:16px}.compare{grid-template-columns:minmax(0,1fr);gap:16px}.flow{display:none}h2{font-size:20px}.head{align-items:flex-start;flex-wrap:wrap;gap:8px}.entry{min-height:35px;padding:4px 1px}.heading{margin-bottom:6px}.initial{width:24px;height:24px}.stats span{white-space:nowrap}footer{display:block}footer span{display:block;margin:5px 0}aside>.eyebrow{font-size:10px}select{padding-left:6px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="currentColor"/><path d="M8 9h4M8 14h4M8 19h4M16 9h4v10h-4" stroke="#b9f1da" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Friends by Lobby</div>
+<div id="version" class="meta"></div>
+</header>
+<div class="intro"><h1>Offline test results</h1><p>Compare each simulated Steam roster with the button order and lobby groups observed on the Join screen.</p></div>
+<div class="stats" id="stats"></div>
+<p class="compatibility"><span class="check">✓</span> The mod attached both when <code>TitleLabel</code> was missing and when it was a plain <code>Control</code>.</p>
+<div class="shell">
+  <aside><div class="eyebrow">Review order</div><nav aria-label="Select a scenario" id="nav"></nav><select id="picker" aria-label="Select a scenario"></select></aside>
+  <section aria-labelledby="caseTitle">
+    <div aria-live="polite"><div class="head"><h2 id="caseTitle"></h2><span class="success" id="caseCount"></span></div><p id="note" class="note"></p></div>
+    <div class="compare">
+      <div><div class="heading">Simulated friends <span id="total"></span></div><div id="before"></div></div>
+      <div aria-hidden="true" class="flow">→</div>
+      <div><div class="heading">Join list <span id="boxCount"></span></div><div id="after"></div></div>
+    </div>
+    <div class="footline" id="resultInfo"></div>
+  </section>
+</div>
+<details><summary>What did this test verify?</summary>
+<p>The game filtered the simulated roster. The mod then checked lobby IDs for the listed friends and reordered the existing buttons. The report uses short lobby numbers for readability.</p>
+<p>Solo Check measured which buttons fell inside each outline and checked the lobby number and friend count. It activated every displayed button and verified the selected player before a connection could start.</p>
+<p>Four checks run before the scenarios. They compare the DLL and manifest versions, verify the Join screen patch and test attachment with each of the two title variants. The scenarios then refresh one screen in file order, checking empty lists, layout and scrolling where applicable.</p>
+<p>The test uses a minimal scene and simulated button creation. It cannot confirm live Steam visibility, a successful multiplayer connection or the exact appearance of game artwork.</p>
+</details>
+<footer><span>Local report · No live players or lobby connections</span><span>✓ Target = the button selected the expected friend</span></footer>
+</main>
+<script id="solo-data" type="application/json">__SOLO_DATA__</script>
+<script>
+const audit=JSON.parse(document.getElementById("solo-data").textContent);
+const get=id=>document.getElementById(id);
+const make=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+const plural=(n,unit)=>unit+(n===1?"":unit.endsWith("box")?"es":"s");
+const count=(n,unit)=>n+" "+plural(n,unit);
+const palette=[["#116259","#e6f4f0"],["#66508e","#f1ecfa"],["#8d561d","#fbf1df"],["#385f92","#ebf2fc"],["#86405e","#faebf1"],["#3b646f","#e3f4fa"],["#716727","#faf4d6"],["#435984","#edf0fc"]];
+const neutral=["#53676a","#eef2f1"];
+function paint(node,pair){node.style.setProperty("--tone",pair[0]);node.style.setProperty("--wash",pair[1]);}
+const status={off:"No game activity",other:"Other game",hidden:"No lobby ID",lost:"ID lost before grouping"};
+const label=room=>status[room]||"Room "+room;
+get("version").textContent="Mod "+audit.modVersion+"  ·  Game "+audit.gameVersion;
+get("stats").append(make("span","success","✓ "+audit.checks+" checks passed"));
+for (const [n,unit] of [[audit.cases.length,"scenario"],[audit.testedButtons,"Join target"],[audit.totalBoxes,"lobby box"]]){
+  const s=make("span","");s.append(make("b","",n)," "+plural(n,unit));get("stats").append(s);
+}
+const nav=get("nav"),picker=get("picker");
+function show(i){
+  const c=audit.cases[i];
+  get("caseTitle").textContent=c.title;
+  get("caseCount").textContent="✓ "+c.checks+" passed";
+  nav.querySelectorAll("button").forEach((b,k)=>b.setAttribute("aria-pressed",String(k===i)));
+  picker.value=String(i);
+  const colors=new Map();
+  for (const row of c.display) if(row.group) colors.set(row.room,palette[(row.group-1)%palette.length]);
+  const earlier=audit.cases[i-1];
+  const moved=c.input.filter((f,k)=>earlier && earlier.input[k] && earlier.input[k].room!==f.room && !status[earlier.input[k].room] && !status[f.room]);
+  let info="Each valid lobby gets a box. The count shows how many listed friends are in that lobby.";
+  if (!c.display.length) info="All friends were filtered out. The game's empty-list message appeared and previous outlines were cleared.";
+  else if (!c.boxes) info="No valid lobby IDs remained after the second lookup. The Join buttons stayed unboxed.";
+  else if (c.display.length===1) info="The only visible friend had a valid lobby ID and received a box labeled “1 friend”.";
+  else if (c.scrolling) info="The lobby boxes stayed in one vertical column. The runner confirmed the scrollbar was visible.";
+  else if (c.input.some(f=>f.room==="lost")) info="Friends whose lobby IDs disappeared between lookups kept their original buttons outside the boxes.";
+  else if (c.boxes===c.display.length) info="Every visible friend had a different lobby ID, so each received a separate box.";
+  else if (c.input.some(f=>!f.listed)) info="The game's own filter left out friends with unavailable activity, another game, or no lobby ID.";
+  else if (moved.length===1 && earlier && earlier.input.length===c.input.length){
+    const f=moved[0], old=earlier.input.find(r=>r.name===f.name);
+    info=f.name+" moved from room "+old.room+" to room "+f.room+". The same screen was refreshed.";
+  } else if(earlier && !earlier.display.length) info="The list repopulated after being empty, with fresh lobby boxes.";
+  get("note").textContent=info;
+  get("total").textContent=c.input.length+" listed in test";
+  get("boxCount").textContent=count(c.boxes,"box");
+  const before=get("before"),after=get("after");before.replaceChildren();after.replaceChildren();
+  for (const f of c.input){
+    const row=make("div","entry"+(f.listed?"":" filtered"));paint(row,colors.get(f.room)||neutral);
+    row.append(make("span","initial",f.name[0]),make("span","",f.name),make("span","room",label(f.room)));
+    before.append(row);
+  }
+  let last=0,holder=null;
+  for (const f of c.display){
+    if(f.group && last!==f.group){
+      holder=make("div","group");paint(holder,colors.get(f.room)||neutral);
+      const title=make("div","group-title");
+      title.append(make("span","","Lobby "+f.group+" · Room "+f.room),make("span","n",count(c.display.filter(x=>x.group===f.group).length,"friend")));
+      holder.append(title);after.append(holder);
+    }
+    last=f.group;
+    const row=make("div","result"+(f.group?"":" plain"));
+    row.append(make("span","initial",f.name[0]),make("span","",f.name),make("span","check","✓ Target"));
+    if(f.group)holder.append(row);else {paint(row,neutral);after.append(row);}
+  }
+  if(!c.display.length)after.append(make("div","empty","No friends to join"));
+  const omitted=c.input.length-c.display.length;
+  get("resultInfo").textContent=count(c.display.length,"button")+" checked  ·  "+omitted+" filtered out  ·  "+(c.scrolling?"Vertical scroll active":"No scroll needed");
+}
+let options=picker;
+audit.cases.forEach((c,i)=>{
+  if(c.reviewGroup!==audit.cases[i-1]?.reviewGroup){
+    options=picker;
+    if(c.reviewGroup){
+      nav.append(make("h3","",c.reviewGroup));
+      options=make("optgroup","");options.label=c.reviewGroup;picker.append(options);
+    }
+  }
+  const button=make("button","");button.type="button";
+  button.append(make("span","num",String(i+1).padStart(2,"0")),make("span","",c.title),make("span","check","✓"));
+  button.addEventListener("click",()=>show(i));nav.append(button);
+  options.append(new Option((i+1)+". "+c.title,String(i)));
+});
+picker.addEventListener("change",e=>show(Number(e.target.value)));
+show(0);
+</script>
+</body>
+</html>

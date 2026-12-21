@@ -1,0 +1,13 @@
+config_version=5
+_custom_features="dotnet"
+[application]
+config/name="FriendsByLobbySoloCheck"
+run/main_scene="res://empty.tscn"
+config/features=PackedStringArray("4.5", "C#")
+[dotnet]
+project/assembly_name="SoloCheck"
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+[debug]
+file_logging/enable_file_logging=false

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The SDK launches the test runner. The game loads the same DLL with its own runtime. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <RollForward>Major</RollForward>
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
+    <StartArguments>"$(GameDir)/"</StartArguments>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/FriendsByLobby.csproj" />
+    <Reference Include="sts2" HintPath="$(GameDir)/sts2.dll" Private="false" />
+    <Reference Include="Steamworks.NET" HintPath="$(GameDir)/Steamworks.NET.dll" Private="false" />
+    <Reference Include="GodotSharp" HintPath="$(GameDir)/GodotSharp.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(GameDir)/0Harmony.dll" Private="false" />
+  </ItemGroup>
+</Project>

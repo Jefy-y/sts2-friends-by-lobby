@@ -1,0 +1,52 @@
+# Each row refreshes the same screen. Use 1 to 16 entries after the | separator.
+# Position identifies the friend. Each distinct number gets one lobby box.
+# off = no game activity, other = another game, hidden = no visible lobby ID
+# lost = the lobby ID disappears between the game's lookup and the mod's lookup
+# Bracketed headings group rows in the report without changing the refresh order.
+
+# [P1 · Core behavior]
+Two shared lobbies and one single-friend lobby | 42 7 42 7 12 42
+A friend changes rooms | 42 7 7 7 12 42
+Everyone splits up | 1 2 3 4 5 6
+Unavailable activity | 42 off 42 other hidden 7
+Two IDs disappear | 42 lost 42 lost 7
+Eight shared rooms | 1 2 3 4 5 6 7 8 1 2 3 4 5 6 7 8
+One visible friend | 17
+Empty list | off other hidden
+Friends return | 3 5 3 5
+
+# [P2 · Edge cases]
+Interleaved unequal groups | 7 8 5 6 1 1 7 8 7 6 7 8 7 8 7 6
+Very uneven rooms | 9 1 2 3 4 5 9 3 9 9 9 9 9 9 9 3
+Sixteen in one lobby | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+Sixteen separate lobbies | 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+Hidden mixed with visible | 2 lost 3 3 other 2 hidden off lost 2
+Lost all IDs | lost lost lost
+No friends in view | hidden off other
+Large lobby numbers | 99999 1 2 2 3 1 99999
+Only visible friend loses their lobby ID | off lost off
+Three plus two | 42 7 7 42 42
+Two friends | 1 1
+Back to one | 1
+Back to none | hidden
+
+# [P3 · Mixed rosters]
+# Fixed samples generated with seed 75331.
+Five shared lobbies and one single-friend lobby | 4 2 8 2 5 9 1 2 2 9 2 4 1 other 8
+Two pairs and four lost IDs | off 1 4 7 8 lost lost lost 9 9 lost 1 2 hidden
+Six lobbies and four filtered friends | 1 6 off 1 7 3 5 4 hidden 3 lost 1 other 6 hidden
+Three shared and two single-friend lobbies | 7 2 4 1 2 1 1 6 6 other off
+Six lobbies and a lost ID | 7 other 7 hidden 4 6 2 other 8 7 1 lost 8
+Four together and four singles | 2 2 off 3 2 9 6 2 7
+Pair at the end | 3 6 7 4 5 hidden off lost 9 2 2
+Pair across filtered friends | 1 4 other 7 3 hidden off 7 9 5
+Pair across a lost ID | 9 7 2 other 4 lost off 1 4
+One pair and five filtered | 1 lost off off hidden 7 other 4 5 4 other
+Two separate lobbies and two lost IDs | 4 1 off lost lost
+First friend loses their ID | lost 8 1 9
+Five singles and two filtered | 8 other 2 1 7 5 off
+First friend is hidden | hidden 2 3 4 7
+Three separate rooms | 1 2 8
+Two separate rooms | 1 2
+One friend after filtering | 3 other off
+One friend without filtering | 9
