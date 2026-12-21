@@ -10,7 +10,6 @@
     <Reference Include="GodotSharp" HintPath="$(GameDir)/GodotSharp.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(GameDir)/0Harmony.dll" Private="false" />
     <None Update="FriendsByLobby.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="FriendsByLobby.Tests" />
   </ItemGroup>
 
