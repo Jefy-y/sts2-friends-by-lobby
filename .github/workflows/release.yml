@@ -50,11 +50,11 @@ jobs:
       - name: Prepare game references
         working-directory: ${{ runner.temp }}
         env:
-          REF_VERSION: 0.115.0-beta
+          REF_VERSION: 0.111.1
         run: |
           curl -fsSL --retry 3 -o game.nupkg \
             "https://api.nuget.org/v3-flatcontainer/book.sts2.reflib/$REF_VERSION/book.sts2.reflib.$REF_VERSION.nupkg"
-          echo "5a9797f714b21607fdbab8c05c121273723d05e1064354678c966980890b7cf0  game.nupkg" | sha256sum -c -
+          echo "b018b2d881767298abc98dc3b797a0b14af30f3c229f47545e60a1dcf1b676ef  game.nupkg" | sha256sum -c -
           unzip -jq game.nupkg 'ref/net9.0/*.dll' -d "$GameDir"
 
           # Build the managed wrapper with the same assembly version the game uses.

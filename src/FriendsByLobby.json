@@ -2,11 +2,11 @@
   "id": "FriendsByLobby",
   "name": "Friends by Lobby",
   "author": "Jefy-y",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Groups Steam friends by lobby on the multiplayer Join screen. Only the player viewing the list needs the mod.",
   "has_dll": true,
   "has_pck": false,
   "affects_gameplay": false,
   "dependencies": [],
-  "min_game_version": "0.115.0"
+  "min_game_version": "0.111.1"
 }

@@ -9,6 +9,8 @@ See which Steam friends share a lobby in **Slay the Spire 2 → Multiplayer → 
 
 ## Install
 
+Friends by Lobby 1.0.1 requires Slay the Spire 2 **0.111.1** or later.
+
 1. Download and unzip the portable release (`FriendsByLobby-*-portable.zip`).
 2. Quit the game. In Steam, right-click **Slay the Spire 2** and select **Manage → Browse local files**.
 3. Find or create the `mods` folder.

@@ -115,7 +115,7 @@ internal sealed class InlineList(Container list, Font? font)
             {
                 restoreFocus = false;
                 if (list.GetViewport().GuiGetFocusOwner() == null)
-                    (buttons.FirstOrDefault() ?? list.GetNodeOrNull<Control>("%RefreshButton"))?.GrabFocus();
+                    buttons.FirstOrDefault()?.GrabFocus();
             }
             if (layer == null || list.Size.X <= 0 || list.Size.Y <= 0) return;
             float height = MathF.Ceiling(buttons.Sum(b => b.Size.Y));
