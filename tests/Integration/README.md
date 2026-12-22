@@ -16,9 +16,7 @@ After `SOLO PASS`, open `tests/Integration/Results.html` in a browser. Select a 
 
 ## Review order
 
-The default suite runs **892 checks** across 40 scenarios, including 254 Join button selections. Before the scenarios, Solo Check verifies the DLL and manifest versions, the Join screen patch and attachment with a missing or non-label `TitleLabel`.
-
-All scenarios run automatically in the order listed in [Scenarios.txt](Scenarios.txt). The report groups them by review priority.
+Solo Check runs **929 checks** across [40 default scenarios](Scenarios.txt). All scenarios run automatically in the order listed in [Scenarios.txt](Scenarios.txt). The report groups them by review priority.
 
 | Priority | Scenarios | Coverage |
 | --- | --- | --- |

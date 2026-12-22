@@ -3,6 +3,7 @@ using System.Runtime.Loader;
 using System.Text.Json;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Debug;
 using MegaCrit.Sts2.Core.Multiplayer.Connection;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
@@ -280,12 +281,21 @@ internal static class Probe
             Check(manifest.RootElement.GetProperty("version").GetString() == modVersion,
                 "The mod DLL and manifest have different versions.");
             using var build = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "release_info.json")));
-            var gameVersion = build.RootElement.GetProperty("version").GetString();
+            // Loading the DLL directly bypasses the game's minimum version check.
+            var gameVersion = build.RootElement.GetProperty("version").GetString()!;
+            var minimum = manifest.RootElement.GetProperty("min_game_version").GetString()!;
+            Check(SemanticVersion.FromString(gameVersion).CompareTo(SemanticVersion.FromString(minimum)) >= 0,
+                $"The mod requires game version {minimum} or later. Installed version is {gameVersion}.");
             InstallPatches(mod);
             await CheckTitleCompatibility(tree, null);
             await CheckTitleCompatibility(tree, new Control());
 
             var (screen, list) = SetUp(tree, new Label());
+            // A focusable stand-in makes any attempt to focus Refresh observable.
+            var refresh = new Control { Name = "RefreshButton", FocusMode = Control.FocusModeEnum.All };
+            screen.AddChild(refresh);
+            refresh.Owner = screen;
+            refresh.UniqueNameInOwner = true;
             var show = RequiredMethod(typeof(NJoinFriendScreen), "ShowFriends").CreateDelegate<Func<Task>>(screen);
             await Settle(tree);
             var cases = new List<object>();
@@ -299,10 +309,15 @@ internal static class Probe
                 created.Clear();
                 enumerations = 0;
                 int before = checks;
+                var previous = list.GetChildren().OfType<NJoinFriendButton>().LastOrDefault();
+                previous?.GrabFocus();
                 await show();
                 await Settle(tree);
 
                 var buttons = list.GetChildren().OfType<NJoinFriendButton>().ToArray();
+                if (previous is not null)
+                    Check(tree.Root.GuiGetFocusOwner() == buttons.FirstOrDefault(),
+                        "Focus should return to the first friend or clear when the list becomes empty.");
                 var actual = buttons.Select(button => Index(button.PlayerId)).ToArray();
                 var outlines = list.GetNodeOrNull<Control>("LobbyOutlines");
                 var boxes = outlines?.GetChildren().OfType<Panel>().ToArray() ?? [];

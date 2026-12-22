@@ -2,7 +2,14 @@
 
 See which Steam friends share a lobby in **Slay the Spire 2 → Multiplayer → Join**. Only you need to install the mod.
 
+<p align="center">
+  <img src="docs/join-screen.png" width="640" alt="Alex and Casey share Lobby 1. Bo is the only friend listed in Lobby 2."><br>
+  <em>Illustration of the multiplayer Join screen.</em>
+</p>
+
 ## Install
+
+Friends by Lobby 1.0.1 requires Slay the Spire 2 **0.111.1** or later.
 
 1. Download and unzip the portable release (`FriendsByLobby-*-portable.zip`).
 2. Quit the game. In Steam, right-click **Slay the Spire 2** and select **Manage → Browse local files**.
