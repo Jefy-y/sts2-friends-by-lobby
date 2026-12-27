@@ -17,7 +17,7 @@ internal static class Main
             NativeLibrary.SetDllImportResolver(typeof(GodotObject).Assembly, resolver.OnResolveDllImport);
             NativeFuncs.Initialize(functions, size);
             ManagedCallbacks.Create(callbacks);
-            ScriptManagerBridge.LookupScriptsInAssembly(typeof(Main).Assembly);
+            ScriptManagerBridge.LookupScriptsInAssembly(typeof(Probe).Assembly);
             Callable.From(Probe.Run).CallDeferred();
             return godot_bool.True;
         }

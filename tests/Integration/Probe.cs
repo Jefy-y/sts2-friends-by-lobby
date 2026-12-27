@@ -4,10 +4,13 @@ using System.Text.Json;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Debug;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Multiplayer.Connection;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Platform.Steam;
+using MegaCrit.Sts2.Core.Saves;
 using Steamworks;
 
 // Exercise the game's Join screen in a headless scene with simulated Steam activity.
@@ -31,6 +34,14 @@ internal static class Probe
 
     private static CSteamID Lobby(uint id) => new(new AccountID_t(id), 0x40000,
         EUniverse.k_EUniversePublic, EAccountType.k_EAccountTypeChat);
+
+    private static void SetRoster(params string[] roster)
+    {
+        rooms = roster;
+        reads = new int[rooms.Length];
+        created.Clear();
+        enumerations = 0;
+    }
 
     private static int Index(ulong id)
     {
@@ -66,6 +77,7 @@ internal static class Probe
             {
                 "hidden" => default,
                 "lost" => read == 1 ? Lobby(100001) : default,
+                "error" => read == 1 ? Lobby(100001) : throw new InvalidOperationException("Simulated lookup failure."),
                 "other" => Lobby(100002),
                 _ => Lobby(uint.Parse(value))
             };
@@ -232,6 +244,9 @@ internal static class Probe
         return expected;
     }
 
+    private static Label[] CaptionsLeftToRight(Panel box) =>
+        box.GetChildren().OfType<Label>().OrderBy(label => label.Position.X).ToArray();
+
     private static int[] CheckLayout(Panel[] boxes, NJoinFriendButton[] buttons, int[] actual, bool scrolling)
     {
         var expected = CheckRoster(actual);
@@ -251,13 +266,109 @@ internal static class Probe
             var contained = Enumerable.Range(0, rows.Length).Where(i => bounds.Encloses(rows[i].Grow(-4))).ToArray();
             Check(contained.Select(i => actual[i]).SequenceEqual(expected[k]),
                 $"Lobby {k + 1} surrounds the wrong player buttons.");
-            var captions = boxes[k].GetChildren().OfType<Label>()
+            var captions = CaptionsLeftToRight(boxes[k])
                 .Where(label => label.IsVisibleInTree()).Select(label => label.Text);
             string count = contained.Length == 1 ? "1 friend" : $"{contained.Length} friends";
             Check(captions.SequenceEqual([$"Lobby {k + 1}", count]), $"Missing or incorrect captions for lobby {k + 1}.");
             foreach (int i in contained) memberships[i] = k + 1;
         }
         return memberships;
+    }
+
+    private static void CheckCaptions(Panel[] boxes, string language)
+    {
+        Check(CaptionCases.ByLanguage.TryGetValue(language, out var expected),
+            $"Missing expected captions for game language {language}.");
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            var labels = CaptionsLeftToRight(boxes[i]);
+            string friends = i == 0 ? expected.Two : expected.One;
+            Check(labels.Length == 2 && labels[0].Text == $"{expected.Lobby} {i + 1}" && labels[1].Text == friends,
+                $"Wrong {language} captions for lobby {i + 1}. Saw {string.Join(", ", labels.Select(l => l.Text))}.");
+            Check(labels.All(label => label.IsVisibleInTree() &&
+                label.Text.All(c => char.IsWhiteSpace(c) || label.GetThemeFont("font").HasChar(c))),
+                $"Hidden captions or missing glyphs for {language} in lobby {i + 1}.");
+        }
+    }
+
+    private static async Task CheckLanguages(SceneTree tree, string dir)
+    {
+        string pack = OS.GetEnvironment("SOLO_GAME_PACK");
+        if (!File.Exists(pack))
+        {
+            GD.Print("SKIP  Language checks require a separate game resource pack.");
+            return;
+        }
+        // Read the installed translations and fonts while keeping the empty test scene and isolated saves.
+        Check(ProjectSettings.LoadResourcePack(pack, replaceFiles: false), "Could not load the game's resource pack.");
+        var saves = new SaveManager(new GodotFileIo(dir), false);
+        SaveManager.MockInstanceForTesting(saves);
+        saves.InitSettingsDataForTest();
+        // The title already uses a locale-specific font when the screen opens in Korean.
+        saves.SettingsSave.Language = "kor";
+        LocManager.Initialize();
+        var title = new Label();
+        title.AddThemeFontOverride("font", FontManager.GetSubstituteFont("kor", FontType.Regular));
+        var (screen, list) = SetUp(tree, title);
+        await Settle(tree);
+        // Only the first lobby has two friends. The rest force scrolling and double-digit labels.
+        SetRoster("2", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15");
+        var show = RequiredMethod(typeof(NJoinFriendScreen), "ShowFriends").CreateDelegate<Func<Task>>(screen);
+        await show();
+        await Settle(tree);
+        var first = list.GetChildren().OfType<NJoinFriendButton>().First();
+        first.GrabFocus();
+        var boxes = list.GetNode<Control>("LobbyOutlines").GetChildren().Cast<Panel>().ToArray();
+        Check(boxes.Length == 15 && list.GetParent() is ScrollContainer, "Expected 15 lobbies in a scrolling list.");
+        CheckCaptions(boxes, "kor");
+        // A decoration before the captions must not change which labels get updated or positioned.
+        var decoration = new Control();
+        boxes[0].AddChild(decoration);
+        boxes[0].MoveChild(decoration, 0);
+        // Turkish needs ş, which is missing from the Korean title font.
+        foreach (string language in LocManager.Languages.Prepend("tur").Distinct())
+        {
+            LocManager.Instance.SetLanguage(language);
+            await Settle(tree);
+            CheckCaptions(boxes, language);
+            Check(first.HasFocus() && enumerations == 1 && reads.All(n => n == 2),
+                $"Changing language to {language} disturbed focus or repeated Steam lookups.");
+        }
+        screen.QueueFree();
+        await Settle(tree);
+        // A freed list must no longer receive the game's locale callbacks.
+        LocManager.Instance.SetLanguage("fra");
+        await CheckFailedLookup(tree);
+        GD.Print($"PASS  Captions and focus across {LocManager.Languages.Count} game locales");
+    }
+
+    private static async Task CheckFailedLookup(SceneTree tree)
+    {
+        // Let the game create a button, then fail the mod's lookup for the same player.
+        var (screen, list) = SetUp(tree, null);
+        await Settle(tree);
+        SetRoster("error");
+        var show = RequiredMethod(typeof(NJoinFriendScreen), "ShowFriends").CreateDelegate<Func<Task>>(screen);
+        await show();
+        await Settle(tree);
+        Check(reads[0] == 2 && list.GetChildren().OfType<NJoinFriendButton>().Count() == 1 &&
+            list.GetNodeOrNull("LobbyOutlines") == null, "A failed lookup should leave the original button unboxed.");
+
+        int sorts = 0;
+        list.SortChildren += () => sorts++;
+        LocManager.Instance.SetLanguage("eng");
+        await Settle(tree);
+        Check(sorts == 0, "A language change triggered layout after a lookup failure.");
+
+        tree.Root.RemoveChild(screen);
+        tree.Root.AddChild(screen);
+        await Settle(tree);
+        sorts = 0;
+        LocManager.Instance.SetLanguage("fra");
+        await Settle(tree);
+        Check(sorts == 0, "Returning to the tree reactivated a failed list's language listener.");
+        screen.QueueFree();
+        await Settle(tree);
     }
 
     internal static async void Run()
@@ -304,10 +415,7 @@ internal static class Probe
             foreach (var (title, reviewGroup, roster) in scenarios)
             {
                 GD.Print("RUN   " + title);
-                rooms = roster;
-                reads = new int[rooms.Length];
-                created.Clear();
-                enumerations = 0;
+                SetRoster(roster);
                 int before = checks;
                 var previous = list.GetChildren().OfType<NJoinFriendButton>().LastOrDefault();
                 previous?.GrabFocus();
@@ -343,12 +451,13 @@ internal static class Probe
                 GD.Print($"PASS  {title}   ·   Buttons {buttons.Length}   ·   Lobby boxes {boxes.Length}");
             }
 
+            screen.QueueFree();
+            await Settle(tree);
+            await CheckLanguages(tree, dir);
             var data = JsonSerializer.Serialize(new { gameVersion, modVersion, cases, checks, testedButtons, totalBoxes });
             File.WriteAllText(Path.Combine(dir, "Results.html"), template.Replace(marker, data));
             GD.Print($"SOLO PASS  {cases.Count} scenario{(cases.Count == 1 ? "" : "s")} • " +
                 $"{testedButtons} Join target{(testedButtons == 1 ? "" : "s")} • {checks} checks");
-            screen.QueueFree();
-            await Settle(tree);
             tree.Quit();
         }
         catch (Exception e)

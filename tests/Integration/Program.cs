@@ -50,7 +50,7 @@ try
     }
 
     Console.WriteLine("Friends by Lobby • Offline check • Simulated Steam data");
-    await RunEngine(executable);
+    await RunEngine(executable, Path.Combine(root, Path.GetFileNameWithoutExtension(engine) + ".pck"));
     File.Move(Local("Results.html"), report.FullName, overwrite: true);
     Console.WriteLine($"Open {report.FullName} to inspect each scenario.");
     return 0;
@@ -68,7 +68,7 @@ finally
 
 string Local(string name) => Path.Combine(temp.FullName, name);
 
-async Task RunEngine(string executable)
+async Task RunEngine(string executable, string gamePack)
 {
     var start = new ProcessStartInfo(executable)
     {
@@ -82,6 +82,7 @@ async Task RunEngine(string executable)
             "--fixed-fps", "60", "--disable-crash-handler"
         }
     };
+    start.Environment["SOLO_GAME_PACK"] = gamePack;
     foreach (string key in new[] { "SteamAppId", "SteamGameId", "SteamOverlayGameId" })
         start.Environment.Remove(key);
     var home = Directory.CreateDirectory(Local("home"));
@@ -108,6 +109,6 @@ async Task RunEngine(string executable)
     if (process.ExitCode != 0 || !lines.Any(line => line.StartsWith("SOLO PASS "))
         || new FileInfo(Local("Results.html")) is not { Exists: true, Length: > 0 })
         throw new InvalidOperationException(string.Join(Environment.NewLine, lines.TakeLast(30)));
-    foreach (string line in lines.Where(line => line.StartsWith("PASS  ") || line.StartsWith("SOLO PASS ")))
+    foreach (string line in lines.Where(line => line.StartsWith("PASS  ") || line.StartsWith("SKIP  ") || line.StartsWith("SOLO PASS ")))
         Console.WriteLine(line);
 }

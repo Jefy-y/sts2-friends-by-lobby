@@ -1,4 +1,6 @@
 using Godot;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using static Godot.Control;
 
@@ -6,24 +8,46 @@ namespace FriendsByLobby;
 
 // Reorder the game's buttons before layout, then use their final positions
 // to draw the lobby outlines.
-internal sealed class InlineList(Container list, Font? font)
+internal sealed class InlineList(Container list, Font? titleFont)
 {
     private const string FocusWatchedKey = "friends_by_lobby_focus";
     private static readonly SteamLobbies Lobbies = new(new GameSteamClient());
+    // The title may already have a font for the opening locale, which can lack glyphs in the next one.
+    private readonly Font baseFont = titleFont == null
+        || FontManager.NeedsFontSubstitution(LocManager.Instance?.Language ?? "eng")
+        ? ThemeDB.FallbackFont : titleFont;
     private Control[] buttons = [];
     private Control? layer;
-    private (Panel Box, int Count)[] boxes = [];
+    private LocManager? locale;
+    private string? captionLanguage;
+    private LobbyBox[] boxes = [];
     private ScrollContainer? scroll;
     private Vector2 originalMinimum;
     private bool scrollPending, waitingForRemoval, restoreFocus;
 
     internal void Attach()
     {
+        // Reparenting for scrolling briefly removes the list from the tree.
+        list.TreeEntered += SubscribeToLocale;
+        list.TreeExiting += UnsubscribeFromLocale;
+        if (list.IsInsideTree()) SubscribeToLocale();
         list.ChildEnteredTree += WatchFocus;
         list.PreSortChildren += BeforeLayout;
         list.SortChildren += AfterLayout;
         list.VisibilityChanged += VisibilityChanged;
         list.QueueSort();
+    }
+
+    private void SubscribeToLocale()
+    {
+        locale = LocManager.Instance;
+        locale?.SubscribeToLocaleChange(list.QueueSort);
+    }
+
+    private void UnsubscribeFromLocale()
+    {
+        locale?.UnsubscribeToLocaleChange(list.QueueSort);
+        locale = null;
     }
 
     // A refresh can delete the focused button. Ordinary focus changes need no recovery.
@@ -103,7 +127,7 @@ internal sealed class InlineList(Container list, Font? font)
         var style = new StyleBoxFlat { BgColor = new Color("102e38dc"), BorderColor = new Color("5e9092") };
         style.SetBorderWidthAll(2);
         style.SetCornerRadiusAll(14);
-        boxes = rooms.Select((room, i) => MakeBox(i + 1, room.Length, style)).ToArray();
+        boxes = rooms.Select((room, i) => new LobbyBox(layer, i + 1, room.Length, style)).ToArray();
     }
 
     private void AfterLayout()
@@ -150,26 +174,27 @@ internal sealed class InlineList(Container list, Font? font)
         catch (Exception e) { Fail(e); }
     }
 
+    private void UpdateCaptions()
+    {
+        string language = LocManager.Instance?.Language ?? "eng";
+        if (captionLanguage == language) return;
+
+        var font = FontManager.GetSubstituteFont(language, FontType.Bold) ?? baseFont;
+        foreach (var box in boxes) box.SetCaptions(language, font);
+        captionLanguage = language;
+    }
+
     private void PositionOutlines()
     {
+        UpdateCaptions();
         int start = 0;
-        foreach (var (box, count) in boxes)
+        foreach (var box in boxes)
         {
             var bounds = buttons[start].GetRect();
-            for (int j = 1; j < count; j++)
+            for (int j = 1; j < box.Count; j++)
                 bounds = bounds.Merge(buttons[start + j].GetRect());
-            start += count;
-
-            float side = Mathf.Clamp(Math.Min(bounds.Position.X, list.Size.X - bounds.End.X), 0, 176);
-            box.Position = bounds.Position + new Vector2(-side, 3);
-            box.Size = bounds.Size + new Vector2(2 * side, -6);
-            // Hide captions that would overlap the buttons.
-            foreach (Label label in box.GetChildren())
-            {
-                label.Visible = label.GetMinimumSize().X + 12 <= side;
-                label.Position = new Vector2(label.GetIndex() == 0 ? 0 : box.Size.X - side, 0);
-                label.Size = new Vector2(side, box.Size.Y);
-            }
+            start += box.Count;
+            box.Layout(bounds, list.Size.X);
         }
     }
 
@@ -208,35 +233,11 @@ internal sealed class InlineList(Container list, Font? font)
         catch (Exception e) { Fail(e); }
     }
 
-    private (Panel Box, int Count) MakeBox(int number, int count, StyleBoxFlat style)
-    {
-        var box = new Panel { Name = $"Lobby{number}", MouseFilter = MouseFilterEnum.Ignore };
-        box.AddThemeStyleboxOverride("panel", style);
-        layer!.AddChild(box);
-        Caption($"Lobby {number}", "efc851", 26);
-        Caption(count == 1 ? "1 friend" : $"{count} friends", "b6dcd8", 21);
-        return (box, count);
-
-        void Caption(string text, string color, int size)
-        {
-            var label = new Label
-            {
-                Text = text,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                MouseFilter = MouseFilterEnum.Ignore
-            };
-            if (font != null) label.AddThemeFontOverride("font", font);
-            label.AddThemeFontSizeOverride("font_size", size);
-            label.AddThemeColorOverride("font_color", new Color(color));
-            box.AddChild(label);
-        }
-    }
-
     private void Clear()
     {
         buttons = [];
         boxes = [];
+        captionLanguage = null;
         if (layer == null) return;
         list.RemoveChild(layer);
         layer.QueueFree();
@@ -249,6 +250,9 @@ internal sealed class InlineList(Container list, Font? font)
 
     private void Fail(Exception e)
     {
+        list.TreeEntered -= SubscribeToLocale;
+        list.TreeExiting -= UnsubscribeFromLocale;
+        UnsubscribeFromLocale();
         list.ChildEnteredTree -= WatchFocus;
         list.PreSortChildren -= BeforeLayout;
         list.SortChildren -= AfterLayout;

@@ -6,6 +6,7 @@ int passed = 0;
 CheckGrouping();
 CheckSteam();
 CheckLargeLists();
+CheckCaptions();
 Console.WriteLine($"{passed} checks passed.");
 
 void Check(bool success, string message)
@@ -139,4 +140,22 @@ void CheckLargeLists()
     });
     Check(large.Lobbies.Length == 1250 && large.Lobbies.All(room => room.Length == 4) && reads == 5000,
         "5,000 simulated entries need only 5,000 lookups");
+}
+
+void CheckCaptions()
+{
+    foreach (var (language, expected) in CaptionCases.ByLanguage)
+    {
+        string lobby = $"{expected.Lobby} 7";
+        Check(LobbyText.Captions(language, 7, 1) == (lobby, expected.One) &&
+              LobbyText.Captions(language, 7, 2) == (lobby, expected.Two),
+            $"Lobby number and friend counts for {language}");
+    }
+    foreach (string? language in new[] { null, "unknown" })
+        Check(LobbyText.Captions(language, 7, 1) == ("Lobby 7", "1 friend") &&
+              LobbyText.Captions(language, 7, 2) == ("Lobby 7", "2 friends"),
+            $"English fallback for {language ?? "uninitialized localization"}");
+    foreach (var (count, expected) in new[] { (4, "4 друга"), (5, "5 друзей"), (11, "11 друзей"),
+        (12, "12 друзей"), (14, "14 друзей"), (21, "21 друг"), (22, "22 друга"), (111, "111 друзей") })
+        Check(LobbyText.Captions("rus", 1, count).Friends == expected, $"Russian plural for {count}");
 }

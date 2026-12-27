@@ -16,7 +16,9 @@ After `SOLO PASS`, open `tests/Integration/Results.html` in a browser. Select a 
 
 ## Review order
 
-Solo Check runs **929 checks** across [40 default scenarios](Scenarios.txt). All scenarios run automatically in the order listed in [Scenarios.txt](Scenarios.txt). The report groups them by review priority.
+Solo Check runs the [40 default scenarios](Scenarios.txt) in file order. The report groups them by review priority.
+
+When the installed game has a separate `.pck` resource pack, Solo Check also switches languages on a scrolling list and checks captions, font coverage and focus. The terminal reports if this check is skipped.
 
 | Priority | Scenarios | Coverage |
 | --- | --- | --- |
