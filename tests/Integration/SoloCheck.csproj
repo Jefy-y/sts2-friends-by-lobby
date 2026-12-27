@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../CaptionCases.cs" />
     <ProjectReference Include="../../src/FriendsByLobby.csproj" />
     <Reference Include="sts2" HintPath="$(GameDir)/sts2.dll" Private="false" />
     <Reference Include="Steamworks.NET" HintPath="$(GameDir)/Steamworks.NET.dll" Private="false" />
